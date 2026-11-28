@@ -426,16 +426,19 @@ check_tree_unchanged() {
 }
 
 # A warning line as cargo, rustc, rustfmt and uv print it, with an optional
-# lint code, or as maturin prints it, after a warning sign emoji.
-WARNING_SIGN=$(printf '\xe2\x9a\xa0\xef\xb8\x8f')
-WARNING_LINE_RE="^(${WARNING_SIGN} +)?(warning|Warning)(\\[[^]]*\\])?:"
+# lint code, as pip prints it, in upper case, or as maturin prints it, after a
+# warning sign with or without the emoji variation selector. warning_lines
+# matches it in any case.
+WARNING_SIGN=$(printf '\xe2\x9a\xa0')
+VARIATION_SELECTOR=$(printf '\xef\xb8\x8f')
+WARNING_LINE_RE="^(${WARNING_SIGN}(${VARIATION_SELECTOR})? +)?warning(\\[[^]]*\\])?:"
 
 # Prints the warning lines in $1, the output of the command named in $2.
 # Returns 0 when there are none, 1 when there are some and 2 when the search
 # failed.
 warning_lines() {
     local found
-    found=$(LC_ALL=C grep -E "$WARNING_LINE_RE" <<<"$1")
+    found=$(LC_ALL=C grep -i -E "$WARNING_LINE_RE" <<<"$1")
     case $? in
         0)
             echo "$2 printed warnings. Fix each one at its source:"
