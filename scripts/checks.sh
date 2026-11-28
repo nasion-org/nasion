@@ -256,7 +256,7 @@ check_no_unsafe() {
         return 0
     fi
     if ((${#unsafe_targets[@]} > 0)); then
-        echo "Miri is not set up. Record a decision that pins its nightly toolchain and add it to the gate."
+        echo "Unsafe code is not allowed in the workspace (D70)."
     fi
     return "$worst"
 }
