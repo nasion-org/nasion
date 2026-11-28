@@ -48,3 +48,4 @@ mypy_path = "python"
 
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]
+filterwarnings = ["error"]
