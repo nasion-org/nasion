@@ -96,8 +96,8 @@ check_instruction_paths() {
 # target is not installed or cargo fails for another reason.
 #
 # The gate runs on this target only. It is written here once and passed to
-# the xtask as NASION_HOST_TARGET. The cross targets come only from the
-# targets list in rust-toolchain.toml, read by the xtask (D59).
+# CROSS_TARGETS_PY as an argument. The cross targets come only from the
+# targets list in rust-toolchain.toml (D59).
 HOST_TARGET=x86_64-unknown-linux-gnu
 
 # The cargo-audit the gate runs, an exact version (D62). The advisory database
@@ -105,37 +105,32 @@ HOST_TARGET=x86_64-unknown-linux-gnu
 # of every gate run (D55), so each run sees every advisory published so far.
 CARGO_AUDIT_VERSION=0.23.0
 
-# Prints the cross targets from rust-toolchain.toml, one per line, through
-# the xtask's strict reader, which also fails when the host target is listed
-# there (D59). Returns 2 and prints why when that fails, or when the xtask's
-# stderr holds a warning line, such as one it forwarded from cargo (D41).
+# Prints the cross targets from the targets list in rust-toolchain.toml, one
+# per line. The host target, the first argument, may not be listed (D59).
+CROSS_TARGETS_PY='
+import sys, tomllib
+host = sys.argv[1]
+try:
+    with open("rust-toolchain.toml", "rb") as toolchain:
+        targets = tomllib.load(toolchain)["toolchain"]["targets"]
+except (OSError, KeyError, TypeError, ValueError) as error:
+    print("Reading [toolchain] targets from rust-toolchain.toml failed:", repr(error), "(D59)")
+    sys.exit(2)
+if not isinstance(targets, list) or not targets or not all(isinstance(target, str) for target in targets):
+    print("targets in rust-toolchain.toml is", repr(targets) + ", expected a non-empty list of target triples (D59)")
+    sys.exit(2)
+repeated = [target for target in targets if targets.count(target) > 1]
+if repeated:
+    print(repeated[0], "is listed more than once in targets in rust-toolchain.toml (D59)")
+    sys.exit(2)
+if host in targets:
+    print("rust-toolchain.toml lists the host target", host, "in targets. The gate runs on", host, "without --target, so only cross targets belong there (D59).")
+    sys.exit(2)
+print("\n".join(targets))
+'
+
 cross_targets() {
-    local errors output status
-    if ! errors=$(mktemp); then
-        echo "mktemp failed, so the cross targets cannot be read. Check that the temporary directory is writable."
-        return 2
-    fi
-    # Without --quiet, because --quiet also hides cargo's warnings while it
-    # builds the xtask (D41). The list is on stdout, all of cargo's lines and
-    # the xtask's own stderr are in the file.
-    output=$(NASION_HOST_TARGET=$HOST_TARGET CARGO_TERM_COLOR=never \
-        cargo run --locked -p nasion-xtask -- toolchain-targets 2>"$errors")
-    status=$?
-    if ((status != 0)); then
-        cat "$errors"
-        [[ -n $output ]] && echo "$output"
-        echo "Reading the cross targets from rust-toolchain.toml failed (exit $status)."
-        rm -f "$errors"
-        return 2
-    fi
-    warning_lines "$(<"$errors")" "cargo run -p nasion-xtask -- toolchain-targets"
-    status=$?
-    rm -f "$errors"
-    if ((status != 0)); then
-        echo "Reading the cross targets from rust-toolchain.toml printed warnings (D41)."
-        return 2
-    fi
-    echo "$output"
+    python3 -I -c "$CROSS_TARGETS_PY" "$HOST_TARGET"
 }
 
 # Prints the lowest Python version allowed by requires-python in
