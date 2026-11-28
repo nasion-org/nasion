@@ -237,7 +237,7 @@ check_no_unsafe() {
         LC_ALL=C grep -q -F 'unsafe_code' <<<"$output"
         case $? in
             0)
-                echo "Unsafe code compiles for $target."
+                echo "The build for $target has unsafe code."
                 unsafe_targets+=("$target")
                 worst=$((worst > 1 ? worst : 1))
                 ;;
