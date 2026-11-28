@@ -135,7 +135,7 @@ python_audit() {
         rm -f "$requirements"
         return 2
     fi
-    venv_tool pip-audit --strict --disable-pip --require-hashes -r "$requirements"
+    fail_on_warnings venv_tool pip-audit --strict --disable-pip --require-hashes -r "$requirements"
     status=$?
     rm -f "$requirements"
     return "$status"
