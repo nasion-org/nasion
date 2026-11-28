@@ -252,7 +252,6 @@ check_no_unsafe() {
         esac
     done
     if ((worst == 0)); then
-        echo "note: no unsafe"
         return 0
     fi
     if ((${#unsafe_targets[@]} > 0)); then
