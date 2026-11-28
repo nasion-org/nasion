@@ -129,10 +129,6 @@ if host in targets:
 print("\n".join(targets))
 '
 
-cross_targets() {
-    python3 -I -c "$CROSS_TARGETS_PY" "$HOST_TARGET"
-}
-
 # Prints the lowest Python version allowed by requires-python in
 # pyproject.toml. PyO3 needs it when it cannot run the target's interpreter.
 MIN_PYTHON_PY='
@@ -185,7 +181,7 @@ targets_ready() {
         echo "rustc reports host $shown, printed shell-quoted so hidden characters show. The gate runs on $HOST_TARGET, so the host check would not cover that target."
         return 2
     fi
-    if ! cross=$(cross_targets); then
+    if ! cross=$(python3 -I -c "$CROSS_TARGETS_PY" "$HOST_TARGET"); then
         echo "$cross"
         return 2
     fi
