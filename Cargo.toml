@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0 OR MIT"
-repository = "https://github.com/ChronoCoders/nasion"
+repository = "https://github.com/nasion-org/nasion"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
