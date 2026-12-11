@@ -1,7 +1,7 @@
 //! Dataset manifests, the files under `manifests/` (D25, D75).
 
 use std::fs;
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
 use std::path::{Component, Path};
 
 use serde::Deserialize;
@@ -56,17 +56,25 @@ fn check_file(file: &File, dir: &Path) -> Result<(), String> {
     {
         return Err("bad path".into());
     }
-    let data = fs::read(dir.join(path)).map_err(|error| match error.kind() {
-        ErrorKind::NotFound => "missing".into(),
+    let path = dir.join(path);
+    let failed = |error: io::Error| match error.kind() {
+        ErrorKind::NotFound => "missing".to_owned(),
         _ => format!("unreadable: {error}"),
-    })?;
-    if data.len() as u64 != file.bytes {
+    };
+    // The size comes from the metadata, so a file of the wrong size or a
+    // special file is rejected without being read.
+    let metadata = fs::metadata(&path).map_err(failed)?;
+    if !metadata.is_file() {
+        return Err("unreadable: not a regular file".into());
+    }
+    if metadata.len() != file.bytes {
         return Err(format!(
             "size is {} bytes, expected {}",
-            data.len(),
+            metadata.len(),
             file.bytes
         ));
     }
+    let data = fs::read(&path).map_err(failed)?;
     let sha256: String = Sha256::digest(&data)
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -131,6 +139,17 @@ mod tests {
         let found = problems("unreadable", "S001", None);
         assert_eq!(found.len(), 1);
         assert!(found[0].starts_with("S001: unreadable: "), "{found:?}");
+    }
+
+    #[test]
+    fn path_through_a_file_is_reported_unreadable() {
+        let found = problems("through", "S001/a.edf/b", Some("abc"));
+        assert_eq!(found.len(), 1);
+        assert!(
+            found[0].starts_with("S001/a.edf/b: unreadable: "),
+            "{found:?}"
+        );
+        assert!(!found[0].ends_with("not a regular file"), "{found:?}");
     }
 
     #[test]
