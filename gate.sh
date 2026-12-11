@@ -57,12 +57,10 @@ cd "$(dirname "$0")" || exit 2
 # shellcheck source=scripts/checks.sh
 source scripts/checks.sh
 
-# A fresh cargo home and target directory for this run alone, removed when
-# the gate ends, also on failure or interrupt (D55). Crates are downloaded and
-# checksum-verified each run, and no build output from an earlier run, built
-# perhaps from an edited cache, is reused.
+# GATE_TMP holds the sdist this run builds outside the tree, and is removed
+# when the gate ends, also on failure or interrupt.
 if ! GATE_TMP=$(mktemp -d); then
-    echo "mktemp -d failed, so the gate has no fresh cargo home. Check that TMPDIR is writable."
+    echo "mktemp -d failed, so the gate has no temporary directory for the sdist. Check that TMPDIR is writable."
     exit 2
 fi
 # shellcheck disable=SC2329 # Called through trap, which shellcheck does not follow.
@@ -72,8 +70,10 @@ remove_gate_tmp() {
 trap remove_gate_tmp EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-export CARGO_HOME="$GATE_TMP/cargo-home" CARGO_TARGET_DIR="$GATE_TMP/target"
-mkdir -p "$CARGO_HOME" "$CARGO_TARGET_DIR" || exit 2
+# The gate's own cargo home, kept between runs so crates are downloaded once,
+# and never ~/.cargo, which the gate must not write. Builds go to the
+# repository's target directory and are reused between runs (D81, D82).
+export CARGO_HOME="$HOME/.cache/nasion-gate/cargo-home" CARGO_TARGET_DIR="$PWD/target"
 
 VENV=.venv
 export VIRTUAL_ENV="$PWD/$VENV"

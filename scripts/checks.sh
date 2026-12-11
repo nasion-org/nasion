@@ -101,8 +101,9 @@ check_instruction_paths() {
 HOST_TARGET=x86_64-unknown-linux-gnu
 
 # The cargo-audit the gate runs, an exact version (D62). The advisory database
-# is deliberately not pinned: cargo audit fetches it into the fresh CARGO_HOME
-# of every gate run (D55), so each run sees every advisory published so far.
+# is deliberately not pinned: cargo audit fetches it on every gate run into
+# the gate's cargo home (D81, D82), so each run sees every advisory published
+# so far.
 CARGO_AUDIT_VERSION=0.23.0
 
 # Prints the cross targets from the targets list in rust-toolchain.toml, one
@@ -568,11 +569,12 @@ check_cargo_audit() {
     fail_on_warnings cargo audit --deny warnings --file Cargo.lock
 }
 
-# With a fresh CARGO_HOME, the only cargo config files left are .cargo/config
-# and .cargo/config.toml in the working directory and each parent (walk_tree
-# in src/context/mod.rs of cargo 1.100.0). The gate allows none of them,
-# whatever they hold (D55). $1 is the gate's environment allowlist, shown in
-# the note so a run records what it kept.
+# Cargo reads config and config.toml in .cargo/ of the working directory and
+# each parent, then in CARGO_HOME (walk_tree in src/context/mod.rs of cargo
+# 1.100.0), and cargo audit reads audit.toml in CARGO_HOME, whose ignore list
+# can hide advisories. The gate's cargo home is kept between runs, so the gate
+# allows none of these files, whatever they hold (D55, D82). $1 is the gate's
+# environment allowlist, shown in the note so a run records what it kept.
 check_cargo_env() {
     local dir=$PWD name found=()
     while :; do
@@ -584,9 +586,14 @@ check_cargo_env() {
         [[ $dir == / ]] && break
         dir=$(dirname "$dir")
     done
+    for name in config config.toml audit.toml; do
+        if [[ -e $CARGO_HOME/$name || -L $CARGO_HOME/$name ]]; then
+            found+=("$CARGO_HOME/$name")
+        fi
+    done
     if ((${#found[@]} > 0)); then
         printf '%s\n' "${found[@]}"
-        echo "Cargo reads the config files above for every build from this directory, and the gate allows none (D55). Move them out of the repository and its parent directories."
+        echo "Cargo or cargo audit reads the files above on every gate run, and the gate allows none (D55, D82). Move them out of the repository, its parent directories and the gate's cargo home."
         return 1
     fi
     echo "note: env $1; set by the gate: CARGO_HOME CARGO_TARGET_DIR VIRTUAL_ENV UV_PROJECT_ENVIRONMENT UV_LINK_MODE"
