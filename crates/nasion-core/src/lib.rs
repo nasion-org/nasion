@@ -1,6 +1,7 @@
-//! Core library for Nasion. Reads the dataset manifests and checks data
-//! folders against them.
+//! Core library for Nasion. Reads the dataset manifests, checks data
+//! folders against them and reads the EDF+ files.
 
+pub mod edf;
 pub mod manifest;
 
 /// Version of this crate, taken from its manifest at build time.
