@@ -10,5 +10,8 @@ repository.workspace = true
 name = "nasion"
 path = "src/main.rs"
 
+[dependencies]
+nasion-core = { path = "../nasion-core" }
+
 [lints]
 workspace = true

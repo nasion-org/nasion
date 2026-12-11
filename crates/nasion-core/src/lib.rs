@@ -1,4 +1,5 @@
-//! Core library for Nasion. Reads the dataset manifests.
+//! Core library for Nasion. Reads the dataset manifests and checks data
+//! folders against them.
 
 pub mod manifest;
 
