@@ -14,8 +14,9 @@ fi
 # The only environment variables the gate keeps from its caller (D55). The
 # gate runs again under env -i with these alone, so RUSTC, RUSTC_WRAPPER,
 # RUSTFLAGS, CARGO_* and UV_* from the caller's shell never reach a step.
-# CARGO_HOME, CARGO_TARGET_DIR, VIRTUAL_ENV and UV_PROJECT_ENVIRONMENT are set
-# below by the gate itself, and the steps set their own per-command variables.
+# CARGO_HOME, CARGO_TARGET_DIR, VIRTUAL_ENV, UV_PROJECT_ENVIRONMENT and
+# UV_LINK_MODE are set below by the gate itself, and the steps set their own
+# per-command variables.
 GATE_ENV_KEEP=(
     PATH HOME RUSTUP_HOME TMPDIR LANG
     http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY no_proxy NO_PROXY
@@ -78,6 +79,8 @@ VENV=.venv
 export VIRTUAL_ENV="$PWD/$VENV"
 # uv syncs this same directory, whatever the environment says.
 export UV_PROJECT_ENVIRONMENT="$VIRTUAL_ENV"
+# uv warns when it cannot hardlink from a cache on another filesystem.
+export UV_LINK_MODE=copy
 failed=0
 last_status=0
 python_env_status=2

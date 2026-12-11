@@ -589,7 +589,7 @@ check_cargo_env() {
         echo "Cargo reads the config files above for every build from this directory, and the gate allows none (D55). Move them out of the repository and its parent directories."
         return 1
     fi
-    echo "note: env $1; set by the gate: CARGO_HOME CARGO_TARGET_DIR VIRTUAL_ENV UV_PROJECT_ENVIRONMENT"
+    echo "note: env $1; set by the gate: CARGO_HOME CARGO_TARGET_DIR VIRTUAL_ENV UV_PROJECT_ENVIRONMENT UV_LINK_MODE"
 }
 
 # The Python environment is locked and built by the gate (D28, D54). uv.lock
