@@ -1,4 +1,6 @@
-//! Core library for Nasion. Holds no domain logic yet.
+//! Core library for Nasion. Reads the dataset manifests.
+
+pub mod manifest;
 
 /// Version of this crate, taken from its manifest at build time.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

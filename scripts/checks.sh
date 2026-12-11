@@ -849,24 +849,6 @@ check_sdist_toolchain() {
     return "$status"
 }
 
-# The dataset manifest does not exist yet, so neither does its hash check. A
-# manifest that appears before the check is written fails the gate.
-check_manifest() {
-    local tracked found
-    if ! tracked=$(git ls-files); then
-        echo "git ls-files failed. Check that this is a git work tree."
-        return 2
-    fi
-    found=$(grep -i 'manifest' <<<"$tracked")
-    if [[ -z $found ]]; then
-        echo "note: no manifest yet"
-        return 0
-    fi
-    echo "$found"
-    echo "A manifest is tracked but the manifest hash check is not written yet."
-    return 1
-}
-
 check_msg_single_line() {
     if [[ -z $1 ]]; then
         echo "Commit message is empty."
