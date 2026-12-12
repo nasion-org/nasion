@@ -571,10 +571,11 @@ check_cargo_audit() {
 
 # Cargo reads config and config.toml in .cargo/ of the working directory and
 # each parent, then in CARGO_HOME (walk_tree in src/context/mod.rs of cargo
-# 1.100.0), and cargo audit reads audit.toml in CARGO_HOME, whose ignore list
-# can hide advisories. The gate's cargo home is kept between runs, so the gate
-# allows none of these files, whatever they hold (D55, D82). $1 is the gate's
-# environment allowlist, shown in the note so a run records what it kept.
+# 1.100.0), and cargo audit reads audit.toml in .cargo/ of the working
+# directory only and in CARGO_HOME, whose ignore list can hide advisories. The
+# gate's cargo home is kept between runs, so the gate allows none of these
+# files, whatever they hold (D55, D82). $1 is the gate's environment
+# allowlist, shown in the note so a run records what it kept.
 check_cargo_env() {
     local dir=$PWD name found=()
     while :; do
@@ -586,6 +587,9 @@ check_cargo_env() {
         [[ $dir == / ]] && break
         dir=$(dirname "$dir")
     done
+    if [[ -e $PWD/.cargo/audit.toml || -L $PWD/.cargo/audit.toml ]]; then
+        found+=("$PWD/.cargo/audit.toml")
+    fi
     for name in config config.toml audit.toml; do
         if [[ -e $CARGO_HOME/$name || -L $CARGO_HOME/$name ]]; then
             found+=("$CARGO_HOME/$name")
